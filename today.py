@@ -48,7 +48,9 @@ def simple_request(func_name, query, variables):
     if request.status_code == 200:
         result = request.json()
         if 'errors' in result:
-            raise Exception(func_name, 'GraphQL errors:', result['errors'])
+            for err in result['errors']:
+                if err.get('type') != 'FORBIDDEN':
+                    raise Exception(func_name, 'GraphQL errors:', result['errors'])
         return request
     raise Exception(func_name, ' has failed with a', request.status_code, request.text, QUERY_COUNT)
 
@@ -319,7 +321,9 @@ def stars_counter(data):
     Count total stars in repositories owned by me
     """
     total_stars = 0
-    for node in data: total_stars += node['node']['stargazers']['totalCount']
+    for edge in data:
+        if edge and edge.get('node') and edge['node'].get('stargazers'):
+            total_stars += edge['node']['stargazers']['totalCount']
     return total_stars
 
 
